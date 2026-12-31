@@ -1,0 +1,37 @@
+# One replica of several. Redis holds shared budgets, rate limits, and freezes;
+# each replica needs its own storage.path. See docs/distributed.md.
+#   export SLUICE_REDIS_URL=redis://:password@redis:6379/0
+[server]
+listen = "0.0.0.0:8787"
+admin_listen = "127.0.0.1:8788"
+metrics_listen = "0.0.0.0:9091"
+
+[storage]
+path = "/var/lib/sluice/sluice.db"
+
+[coordination]
+mode = "redis"
+timeout_ms = 500
+# Set to the number of Redis replicas that must acknowledge a reservation
+# before a request is sent. 0 accepts the risk described in the docs.
+wait_replicas = 0
+
+[budget]
+daily_limit = "50.00"
+
+# Database keys exist on one replica only, so replicas share these. Create the
+# digest with: openssl rand -hex 32 | tee key.txt | sluice key hash
+[[static_keys]]
+id = "app"
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+
+[providers.upstream]
+type = "openai-compatible"
+base_url = "https://llm.example.internal/v1"
+api_key_env = "UPSTREAM_API_KEY"
+
+[[models]]
+id = "upstream/standard"
+context_window = 128000
+pricing = { input = "1.00", output = "3.00" }
+capabilities = ["tools", "streaming", "json_schema"]

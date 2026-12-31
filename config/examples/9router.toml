@@ -1,0 +1,23 @@
+# Sluice in front of 9Router on the same host. In containers, replace
+# 127.0.0.1 with host.docker.internal or the 9Router service name.
+#   export NINEROUTER_API_KEY=...
+[budget]
+daily_limit = "2.00"
+request_limit = "0.10"
+
+[providers.ninerouter]
+type = "ninerouter"
+base_url = "http://127.0.0.1:20128/v1"
+api_key_env = "NINEROUTER_API_KEY"
+discover_models = true
+max_concurrency = 16
+max_attempts = 1
+
+# 9Router's list has no prices. State which routes are free on your accounts;
+# anything not listed has an unknown price and is refused in strict mode.
+[[model_overrides]]
+match = "ninerouter/*-free"
+free = true
+context_window = 128000
+capabilities = ["tools", "streaming"]
+quality = 0.6

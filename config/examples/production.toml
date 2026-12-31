@@ -1,0 +1,46 @@
+# Single production node behind a TLS proxy on the same host.
+[server]
+listen = "127.0.0.1:8787"
+admin_listen = "127.0.0.1:8788"
+metrics_listen = "127.0.0.1:9091"
+graceful_shutdown_seconds = 60
+
+[storage]
+path = "/var/lib/sluice/sluice.db"
+synchronous = "full"
+retention_days = 30
+ledger_retention_days = 400
+
+[budget]
+timezone = "UTC"
+daily_limit = "100.00"
+monthly_limit = "2000.00"
+request_limit = "1.00"
+strict = true
+uncertain = "hold"
+
+[security]
+trusted_proxies = ["127.0.0.1"]
+requests_per_minute_per_key = 120
+max_concurrency_per_key = 16
+
+[telemetry]
+log_format = "json"
+capture_prompts = false
+capture_responses = false
+audit_export_path = "/var/lib/sluice/audit.jsonl"
+# otlp_endpoint = "http://127.0.0.1:4318"
+# otlp_sample_ratio = 0.1
+
+[providers.upstream]
+type = "openai-compatible"
+base_url = "https://llm.example.internal/v1"
+api_key_env = "UPSTREAM_API_KEY"
+health_check_seconds = 60
+
+[[models]]
+id = "upstream/standard"
+context_window = 128000
+max_output_tokens = 16384
+pricing = { input = "1.00", output = "3.00" }
+capabilities = ["tools", "streaming", "json_schema"]

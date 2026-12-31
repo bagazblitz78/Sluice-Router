@@ -1,0 +1,51 @@
+# Several providers with failover. The prices are placeholders: replace every
+# one with your provider's current price before use, because budgets rely on it.
+[budget]
+daily_limit = "10.00"
+request_limit = "0.50"
+
+[providers.openai]
+type = "openai"
+base_url = "https://api.openai.com/v1"
+api_key_env = "OPENAI_API_KEY"
+
+[providers.anthropic]
+type = "anthropic"
+base_url = "https://api.anthropic.com"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[providers.gemini]
+type = "gemini"
+base_url = "https://generativelanguage.googleapis.com/v1beta"
+api_key_env = "GEMINI_API_KEY"
+
+[[models]]
+id = "openai/REPLACE-model-a"
+context_window = 128000
+max_output_tokens = 16384
+pricing = { input = "1.00", output = "4.00" }
+capabilities = ["tools", "parallel_tools", "streaming", "json_schema", "vision"]
+quality = 0.8
+
+[[models]]
+id = "anthropic/REPLACE-model-b"
+context_window = 200000
+max_output_tokens = 16384
+pricing = { input = "3.00", output = "15.00", cached_input = "0.30" }
+capabilities = ["tools", "parallel_tools", "streaming", "json_schema", "vision", "reasoning"]
+quality = 0.92
+coding = 0.95
+# Models that reject temperature/top_p are skipped when a request sets them.
+tags = ["no-sampling"]
+
+[[models]]
+id = "gemini/REPLACE-model-c"
+context_window = 1000000
+max_output_tokens = 8192
+pricing = { input = "0.30", output = "1.20" }
+capabilities = ["tools", "streaming", "json_schema", "vision"]
+quality = 0.75
+
+[aliases.team-default]
+strategy = "best-value"
+min_quality = 0.7

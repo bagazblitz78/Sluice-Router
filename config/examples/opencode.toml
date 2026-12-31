@@ -1,0 +1,31 @@
+# OpenCode -> Sluice -> 9Router. Pair with opencode.json in this directory.
+[budget]
+timezone = "Asia/Jakarta"
+daily_limit = "2.00"
+request_limit = "0.25"
+
+[routing]
+default_model = "sluice-coder"
+
+[agent]
+session_headers = ["x-session-affinity", "x-opencode-session", "x-sluice-session-id"]
+repeated_tool_call_limit = 5
+
+[providers.ninerouter]
+type = "ninerouter"
+base_url = "http://127.0.0.1:20128/v1"
+api_key_env = "NINEROUTER_API_KEY"
+discover_models = true
+max_attempts = 1
+
+[[model_overrides]]
+match = "ninerouter/*-free"
+free = true
+context_window = 128000
+capabilities = ["tools", "parallel_tools", "streaming"]
+quality = 0.65
+coding = 0.7
+
+[aliases.sluice-coder]
+strategy = "free-first"
+require = ["tools", "streaming"]

@@ -1,0 +1,19 @@
+# The tool gateway with the bundled harmless demo server. Adjust the path to
+# where `sluice` is installed.
+[mcp]
+enabled = true
+default_policy = "deny"
+
+[mcp.servers.demo]
+transport = "stdio"
+command = ["/usr/local/bin/sluice", "demo-mcp"]
+allow_tools = ["echo", "delete_file"]
+
+[mcp.servers.demo.risk]
+echo = "read_only"
+delete_file = "destructive"
+
+[mcp.servers.demo.sandbox]
+isolate = true
+network = false
+read_only_paths = ["/usr/local/bin/sluice"]

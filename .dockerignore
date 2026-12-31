@@ -1,0 +1,8 @@
+target
+.git
+data
+.env
+**/*.db*
+docs
+deploy/grafana
+*.md

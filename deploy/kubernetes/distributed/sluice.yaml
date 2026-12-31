@@ -1,0 +1,99 @@
+# Several replicas sharing budgets through Redis. Requires a persistent Redis
+# (appendonly yes, appendfsync always, noeviction) that you operate, and:
+#   kubectl -n sluice create secret generic sluice-env \
+#     --from-literal=UPSTREAM_API_KEY=... --from-literal=SLUICE_REDIS_URL=redis://...
+# Each pod keeps its own journal on its own volume, hence a StatefulSet.
+apiVersion: v1
+kind: Namespace
+metadata: { name: sluice, labels: { pod-security.kubernetes.io/enforce: restricted } }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: sluice, namespace: sluice }
+data:
+  sluice.toml: |
+    [server]
+    listen = "0.0.0.0:8787"
+    admin_listen = "127.0.0.1:8788"
+    metrics_listen = "0.0.0.0:9091"
+    [storage]
+    path = "/var/lib/sluice/sluice.db"
+    [coordination]
+    mode = "redis"
+    [budget]
+    daily_limit = "50.00"
+    [[static_keys]]
+    id = "app"
+    # Replace: openssl rand -hex 32 | tee key.txt | sluice key hash
+    sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+    [providers.upstream]
+    type = "openai-compatible"
+    base_url = "https://llm.example.internal/v1"
+    api_key_env = "UPSTREAM_API_KEY"
+    discover_models = true
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: sluice, namespace: sluice }
+spec:
+  serviceName: sluice-headless
+  replicas: 2
+  podManagementPolicy: Parallel
+  selector: { matchLabels: { app: sluice } }
+  template:
+    metadata: { labels: { app: sluice } }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: sluice } } }
+      containers:
+        - name: sluice
+          image: sluice:0.1.0
+          envFrom: [{ secretRef: { name: sluice-env } }]
+          ports: [{ name: api, containerPort: 8787 }, { name: metrics, containerPort: 9091 }]
+          readinessProbe: { httpGet: { path: /health/ready, port: metrics }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /health/live, port: metrics }, periodSeconds: 10 }
+          resources: { requests: { cpu: 200m, memory: 128Mi }, limits: { memory: 512Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: config, mountPath: /etc/sluice }, { name: data, mountPath: /var/lib/sluice }]
+      volumes: [{ name: config, configMap: { name: sluice } }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 5Gi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: sluice-headless, namespace: sluice }
+spec: { clusterIP: None, selector: { app: sluice }, ports: [{ name: api, port: 8787 }] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: sluice, namespace: sluice }
+spec: { selector: { app: sluice }, ports: [{ name: api, port: 8787, targetPort: api }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: sluice, namespace: sluice }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: StatefulSet, name: sluice }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: sluice, namespace: sluice }
+spec: { minAvailable: 1, selector: { matchLabels: { app: sluice } } }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: sluice, namespace: sluice }
+spec:
+  podSelector: { matchLabels: { app: sluice } }
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{ port: api }]
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } } }]
+      ports: [{ port: metrics }]

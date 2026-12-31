@@ -1,0 +1,10 @@
+/target
+/data
+*.db
+*.db-wal
+*.db-shm
+*.lock.instance
+.env
+*.key
+*.pem
+!tests/fixtures/*.pem

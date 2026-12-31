@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sluice</title>
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header>
+  <button id="menu" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  <strong>Sluice</strong>
+  <span id="frozen" class="badge bad" hidden>⛔ Spending frozen</span>
+  <span class="grow"></span>
+  <span id="who" class="muted"></span>
+  <button id="theme">Theme</button>
+  <button id="logout" hidden>Sign out</button>
+</header>
+<nav id="nav" aria-label="Pages"></nav>
+<main id="main" tabindex="-1"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>The dashboard needs JavaScript. The same functions are available through the sluice command and the management API.</noscript>
+<script src="/assets/app.js"></script>
+</body>
+</html>

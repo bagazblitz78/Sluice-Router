@@ -1,0 +1,89 @@
+# Sluice main example. Every setting and default is described in
+# docs/configuration.md. Secrets are named here, never written here.
+
+[server]
+listen = "127.0.0.1:8787"
+admin_listen = "127.0.0.1:8788"
+metrics_listen = "127.0.0.1:9091"
+request_timeout_ms = 120000
+max_concurrent_requests = 256
+max_queue_size = 512
+
+[storage]
+backend = "sqlite"
+path = "./data/sluice.db"
+
+[routing]
+default_model = "sluice-auto"
+strategy = "balanced"
+local_classifier = true
+allow_capability_downgrade = false
+
+[routing.weights]
+cost = 0.35
+quality = 0.30
+latency = 0.15
+reliability = 0.15
+availability = 0.05
+
+[budget]
+enabled = true
+currency = "USD"
+timezone = "Asia/Jakarta"
+daily_limit = "5.00"
+monthly_limit = "100.00"
+request_limit = "0.10"
+strict = true
+
+[retry]
+max_attempts = 3
+initial_backoff_ms = 250
+max_backoff_ms = 5000
+
+[circuit_breaker]
+failure_threshold = 5
+cooldown_seconds = 30
+half_open_requests = 2
+
+[context]
+compact_threshold = 0.75
+summarize_threshold = 0.85
+emergency_threshold = 0.95
+
+[cache]
+enabled = true
+backend = "memory"
+max_memory_mb = 32
+ttl_seconds = 300
+
+[providers.ninerouter]
+type = "ninerouter"
+base_url = "http://127.0.0.1:20128/v1"
+api_key_env = "NINEROUTER_API_KEY"
+enabled = true
+discover_models = true
+max_concurrency = 16
+# 9Router retries and rotates accounts itself; one attempt here avoids
+# multiplying them.
+max_attempts = 1
+
+[providers.ollama]
+type = "ollama"
+base_url = "http://127.0.0.1:11434"
+enabled = false
+discover_models = true
+local = true
+max_concurrency = 2
+
+[telemetry]
+log_format = "json"
+log_level = "info"
+
+[security]
+require_api_key = true
+admin_auth_required = true
+
+[mcp]
+enabled = false
+default_policy = "deny"
+require_destructive_approval = true

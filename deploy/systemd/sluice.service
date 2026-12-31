@@ -1,0 +1,38 @@
+[Unit]
+Description=Sluice AI gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=sluice
+Group=sluice
+ExecStartPre=/usr/local/bin/sluiced --config /etc/sluice/sluice.toml --check
+ExecStart=/usr/local/bin/sluiced --config /etc/sluice/sluice.toml
+ExecReload=/bin/kill -HUP $MAINPID
+# Provider keys, mode 0600: NAME=value per line.
+EnvironmentFile=-/etc/sluice/sluice.env
+StateDirectory=sluice
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/sluice
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=70
+LimitNOFILE=65536
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Isolated MCP tools need user namespaces. Without MCP, uncomment:
+# RestrictNamespaces=yes
+
+[Install]
+WantedBy=multi-user.target

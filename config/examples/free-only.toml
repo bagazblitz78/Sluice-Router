@@ -1,0 +1,16 @@
+# Never spends money: paid models are refused even when every free one is
+# exhausted.
+[budget]
+free_only = true
+
+[routing]
+strategy = "free-first"
+
+[providers.openrouter]
+type = "openrouter"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+discover_models = true
+discover_include = ["*:free"]
+# Discovery reports these as costing nothing.
+trust_discovered_pricing = true

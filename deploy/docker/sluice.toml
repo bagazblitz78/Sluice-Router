@@ -1,0 +1,23 @@
+# Configuration for the Compose profiles. 9Router runs on the host here; use
+# the service name instead if it runs in the same Compose project.
+[server]
+listen = "0.0.0.0:8787"
+# Reachable from the container network only; Compose publishes it on loopback.
+admin_listen = "0.0.0.0:8788"
+metrics_listen = "0.0.0.0:9091"
+
+[storage]
+path = "/var/lib/sluice/sluice.db"
+
+[budget]
+daily_limit = "5.00"
+request_limit = "0.10"
+
+[providers.ninerouter]
+type = "ninerouter"
+base_url = "http://host.docker.internal:20128/v1"
+api_key_env = "NINEROUTER_API_KEY"
+# The container network is private to this host.
+allow_insecure_http = true
+discover_models = true
+max_attempts = 1

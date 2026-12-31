@@ -1,0 +1,75 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[workspace.dependencies]
+sluice-core = { path = "crates/sluice-core" }
+sluice-config = { path = "crates/sluice-config" }
+sluice-store = { path = "crates/sluice-store" }
+sluice-router = { path = "crates/sluice-router" }
+sluice-provider = { path = "crates/sluice-provider" }
+sluice-context = { path = "crates/sluice-context" }
+sluice-tools = { path = "crates/sluice-tools" }
+sluice-server = { path = "crates/sluice-server" }
+sluice-testkit = { path = "crates/sluice-testkit" }
+
+anyhow = "1.0.105"
+arc-swap = "1.9"
+axum = { version = "0.8.9", default-features = false, features = ["http1", "http2", "json", "query", "tokio", "matched-path"] }
+base64 = "0.23"
+bytes = "1.12"
+chacha20poly1305 = "0.11"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std", "serde"] }
+chrono-tz = { version = "0.10.4", default-features = false }
+clap = { version = "4.6", features = ["derive", "env"] }
+clap_complete = "4.6"
+futures-util = { version = "0.3.34", default-features = false, features = ["std", "async-await-macro"] }
+getrandom = "0.4"
+hmac = "0.13"
+hyper-util = { version = "0.1.23", features = ["server-auto", "server-graceful", "service", "tokio"] }
+jsonschema = { version = "0.68", default-features = false }
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto", "use_pem"] }
+libc = "0.2"
+lru = "0.19"
+prometheus-client = "0.26"
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+redis = { version = "1.8", default-features = false, features = ["tokio-comp", "connection-manager", "script"] }
+reqwest = { version = "0.13.6", default-features = false, features = ["http2", "json", "stream", "rustls-no-provider", "query"] }
+rusqlite = { version = "0.44", features = ["bundled", "backup"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls-pki-types = { version = "1", features = ["std"] }
+serde = { version = "1.0.230", features = ["derive", "rc"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+sha2 = "0.11"
+subtle = "2.6"
+thiserror = "2"
+tokio = { version = "1.55", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal", "io-util", "process", "fs"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tokio-util = { version = "0.7.20", features = ["rt"] }
+toml = "0.9.8"
+tower-service = "0.3.3"
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter", "json"] }
+uuid = { version = "1.30", features = ["v4", "v7"] }
+zeroize = "1.9"
+
+[profile.dev]
+debug = "line-tables-only"
+[profile.dev.package."*"]
+debug = false
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = "symbols"
+panic = "unwind"

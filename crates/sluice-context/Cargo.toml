@@ -1,0 +1,19 @@
+[package]
+name = "sluice-context"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lru.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sluice-config.workspace = true
+sluice-core.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

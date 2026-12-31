@@ -1,0 +1,57 @@
+# Isolated teams with their own limits. Create keys with
+#   sluice key create --tenant research --user dana
+[security]
+requests_per_minute_per_key = 60
+requests_per_minute_per_tenant = 600
+max_concurrency_per_key = 8
+
+[budget]
+daily_limit = "50.00"
+
+[[budget.limits]]
+scope = "tenant"
+id = "*"
+window = "day"
+limit = "20.00"
+
+[[budget.limits]]
+scope = "user"
+id = "*"
+window = "day"
+limit = "5.00"
+
+[[budget.limits]]
+scope = "session"
+id = "*"
+window = "total"
+metric = "total_tokens"
+limit = "2000000"
+
+[tenants.research]
+display_name = "Research"
+min_privacy = "no_training"
+
+[tenants.interns]
+display_name = "Interns"
+free_only = true
+deny_models = ["*/*preview*"]
+max_risk = "medium"
+
+[providers.gateway]
+type = "openai-compatible"
+base_url = "https://llm.example.internal/v1"
+api_key_env = "UPSTREAM_API_KEY"
+privacy = "no_training"
+
+[[models]]
+id = "gateway/standard"
+context_window = 128000
+pricing = { input = "1.00", output = "3.00" }
+capabilities = ["tools", "streaming", "json_schema"]
+
+[[models]]
+id = "gateway/community"
+context_window = 32000
+free = true
+capabilities = ["streaming"]
+quality = 0.5

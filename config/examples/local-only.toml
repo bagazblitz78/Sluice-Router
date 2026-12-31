@@ -1,0 +1,22 @@
+# Nothing leaves this machine.
+[routing]
+strategy = "local-first"
+
+[tenants.default]
+min_privacy = "local"
+
+[providers.ollama]
+type = "ollama"
+base_url = "http://127.0.0.1:11434"
+discover_models = true
+local = true
+privacy = "local"
+max_concurrency = 2
+timeout_ms = 300000
+
+# Ollama does not report every capability; describe what you run.
+[[model_overrides]]
+match = "ollama/*"
+free = true
+context_window = 32768
+capabilities = ["tools", "streaming"]

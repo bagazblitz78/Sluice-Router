@@ -1,0 +1,16 @@
+# Smallest useful configuration: one OpenAI-compatible server, no spending
+# limit beyond "free models only".
+[budget]
+free_only = true
+
+[providers.local]
+type = "openai-compatible"
+base_url = "http://127.0.0.1:8080/v1"
+api_key_optional = true
+local = true
+
+[[models]]
+id = "local/default"
+context_window = 32768
+free = true
+capabilities = ["tools", "streaming"]

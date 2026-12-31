@@ -1,0 +1,20 @@
+image: { repository: sluice, tag: "", pullPolicy: IfNotPresent }
+# More than one replica requires coordination.mode = "redis" in `config`; the
+# chart refuses to render otherwise.
+replicas: 1
+# Existing Secret whose keys become environment variables.
+envSecret: sluice-env
+# Complete sluice.toml. Keep the listeners below or adjust the probes.
+config: |
+  [server]
+  listen = "0.0.0.0:8787"
+  admin_listen = "127.0.0.1:8788"
+  metrics_listen = "0.0.0.0:9091"
+  [storage]
+  path = "/var/lib/sluice/sluice.db"
+  [budget]
+  daily_limit = "5.00"
+storage: { size: 5Gi, className: "" }
+resources: { requests: { cpu: 100m, memory: 64Mi }, limits: { memory: 512Mi } }
+autoscaling: { enabled: false, maxReplicas: 6, cpuPercent: 70 }
+networkPolicy: { enabled: true, monitoringNamespace: monitoring }

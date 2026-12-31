@@ -1,0 +1,75 @@
+# One replica with SQLite. Do not raise `replicas`: budgets would be counted
+# separately in each pod. Use ../distributed for that.
+# First: kubectl -n sluice create secret generic sluice-env --from-literal=UPSTREAM_API_KEY=...
+apiVersion: v1
+kind: Namespace
+metadata: { name: sluice, labels: { pod-security.kubernetes.io/enforce: restricted } }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: sluice, namespace: sluice }
+data:
+  sluice.toml: |
+    [server]
+    listen = "0.0.0.0:8787"
+    # Reach this with: kubectl -n sluice port-forward deploy/sluice 8788
+    admin_listen = "127.0.0.1:8788"
+    metrics_listen = "0.0.0.0:9091"
+    [storage]
+    path = "/var/lib/sluice/sluice.db"
+    [budget]
+    daily_limit = "5.00"
+    [providers.upstream]
+    type = "openai-compatible"
+    base_url = "https://llm.example.internal/v1"
+    api_key_env = "UPSTREAM_API_KEY"
+    discover_models = true
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: sluice, namespace: sluice }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 5Gi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: sluice, namespace: sluice }
+spec:
+  replicas: 1
+  # The old pod must release the database before the new one starts.
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: sluice } }
+  template:
+    metadata: { labels: { app: sluice } }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: sluice
+          image: sluice:0.1.0
+          envFrom: [{ secretRef: { name: sluice-env } }]
+          ports: [{ name: api, containerPort: 8787 }, { name: metrics, containerPort: 9091 }]
+          readinessProbe: { httpGet: { path: /health/ready, port: metrics }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /health/live, port: metrics }, periodSeconds: 10 }
+          resources: { requests: { cpu: 100m, memory: 64Mi }, limits: { memory: 512Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: config, mountPath: /etc/sluice }, { name: data, mountPath: /var/lib/sluice }]
+      volumes:
+        - { name: config, configMap: { name: sluice } }
+        - { name: data, persistentVolumeClaim: { claimName: sluice } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: sluice, namespace: sluice }
+spec: { selector: { app: sluice }, ports: [{ name: api, port: 8787, targetPort: api }] }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: sluice, namespace: sluice }
+spec:
+  podSelector: { matchLabels: { app: sluice } }
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{ port: api }]
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } } }]
+      ports: [{ port: metrics }]

@@ -1,0 +1,68 @@
+groups:
+  - name: sluice
+    rules:
+      - alert: SluiceProviderUnavailable
+        expr: max by (target) (sluice_circuit_breaker_state{target=~"provider:.*"}) == 2
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Provider {{ $labels.target }} has been unavailable for 5 minutes" }
+      - alert: SluiceCircuitOpen
+        expr: max by (target) (sluice_circuit_breaker_state) == 2
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "Circuit {{ $labels.target }} is open" }
+      - alert: SluiceHighErrorRate
+        expr: sum(rate(sluice_requests_total{status=~"error|interrupted"}[5m])) / sum(rate(sluice_requests_total[5m])) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "More than 5% of requests are failing" }
+      - alert: SluiceHighTimeToFirstToken
+        expr: histogram_quantile(0.95, sum by (le, model) (rate(sluice_ttft_seconds_bucket[10m]))) > 10
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "{{ $labels.model }} p95 time to first token is above 10 s" }
+      - alert: SluiceGatewayLatency
+        expr: histogram_quantile(0.99, sum by (le) (rate(sluice_gateway_overhead_seconds_bucket[5m]))) > 0.025
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Gateway processing p99 is above 25 ms" }
+      - alert: SluiceBudgetApproaching
+        expr: sluice_budget_utilization_ratio > 0.8
+        labels: { severity: warning }
+        annotations: { summary: "Budget {{ $labels.limit }} is over 80% used" }
+      - alert: SluiceBudgetExhausted
+        expr: sluice_budget_utilization_ratio >= 0.99 or increase(sluice_budget_rejections_total[5m]) > 0
+        labels: { severity: critical }
+        annotations: { summary: "Requests are being refused by a budget, or are about to be" }
+      - alert: SluiceAbnormalSpending
+        expr: sum(rate(sluice_cost_microunits_total[15m])) > 5 * sum(rate(sluice_cost_microunits_total[24h])) and sum(increase(sluice_cost_microunits_total[15m])) > 1e6
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Spending is five times the daily average" }
+      - alert: SluiceToolRejections
+        expr: sum by (server) (increase(sluice_tool_rejections_total{reason="tool_denied"}[10m])) > 10
+        labels: { severity: warning }
+        annotations: { summary: "Repeated unauthorized tool calls to {{ $labels.server }}" }
+      - alert: SluiceAuthFailures
+        expr: increase(sluice_auth_failures_total[10m]) > 50
+        labels: { severity: warning }
+        annotations: { summary: "Many rejected credentials" }
+      - alert: SluiceMemoryPressure
+        expr: sluice_process_resident_memory_bytes > 512e6
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Resident memory is above 512 MB" }
+      - alert: SluiceDatabaseFailure
+        expr: increase(sluice_database_errors_total[5m]) > 0
+        labels: { severity: critical }
+        annotations: { summary: "Budget accounting writes are failing; requests are being refused" }
+      - alert: SluiceTelemetryBacklog
+        expr: rate(sluice_telemetry_dropped_total[5m]) > 0 or sluice_database_backlog > 2000
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Telemetry is being dropped or the database writer is behind" }
+      - alert: SluiceDown
+        expr: up{job="sluice"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "The gateway is not answering scrapes" }
